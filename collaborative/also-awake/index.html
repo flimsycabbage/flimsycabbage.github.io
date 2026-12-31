@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Also Awake</title>
+<style>
+* {box-sizing:border-box}
+[hidden] {display:none !important}
+body,h1,h2,h3,p,figure,dl,dd {margin:0}
+body {color:var(--ink);font:16px/1.55 var(--text)}
+button,summary,input,a {cursor:pointer;touch-action:manipulation}
+button {border:0;padding:0;color:inherit;background:none;font:inherit}
+button,a,summary {text-underline-offset:4px}
+:focus-visible {outline:2px solid var(--active);outline-offset:3px}
+button:hover,summary:hover,a:hover {color:var(--active);text-decoration:underline}
+nav {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:start;gap:clamp(5px,1.6vw,19px)}
+nav button {color:var(--soft);font:16px Georgia,serif}
+nav span {display:block;position:relative;padding-bottom:7px}
+nav button[aria-pressed=true] {color:var(--active)}
+img {display:block;width:100%;height:auto;outline:1px solid var(--line);outline-offset:-1px}
+nav button[aria-pressed=true] img {outline:2px solid var(--active);outline-offset:1px}
+nav button:hover img {outline-color:var(--active)}
+#stage {position:relative;align-self:start;width:100%;margin:auto}
+#marks {position:absolute;inset:0;pointer-events:none}
+.mark {position:absolute;background:rgba(154,46,31,.085);outline:1px solid rgba(154,46,31,.53)}
+button.mark {pointer-events:auto}
+button.mark:after {content:"";position:absolute;inset:-13px}
+button.mark:hover,button.mark:focus-visible {background:rgba(154,46,31,.16);outline:1px solid #9A2E1F}
+#needle {position:absolute;width:1px;transform:translate(-50%,-50%);background:#193047;box-shadow:0 0 0 1px #F3EFE6AA}
+.meta,dt,code,#time,.hint,#facts {font:12px/1.6 var(--mono);color:var(--soft)}
+.meta,dt {text-transform:uppercase;letter-spacing:.09em}
+#number {color:var(--active)}
+h2,h3 {font-weight:normal}
+h2 {line-height:1.2}
+.sides,.mix,.transport,.choices {display:flex;align-items:center;gap:16px}
+.sides,.mix {font-size:14px;color:var(--soft)}
+.sides button,.mix button {line-height:2;border-bottom:1px solid transparent}
+.sides [aria-pressed=true],.mix [aria-pressed=true] {color:var(--active);border-color:currentColor}
+#play {display:flex;align-items:center;gap:8px;color:var(--active);min-width:73px}
+#play:before {content:"";width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;border-right:0}
+#play.playing:before {width:4px;height:12px;border:solid currentColor;border-width:0 3px}
+input[type=range] {margin:0;min-width:42px;flex:1;accent-color:var(--active);height:20px;appearance:none;background:transparent}
+input::-webkit-slider-runnable-track {height:2px;background:var(--track)}
+input::-webkit-slider-thumb {appearance:none;width:10px;height:10px;border-radius:50%;margin-top:-4px;background:var(--active)}
+#time {white-space:nowrap}
+#gate {font-size:16px}
+.choices {margin-top:10px}
+.choices button {text-decoration:underline}
+#confirm {color:var(--active)}
+#message:empty {display:none}
+#message {color:var(--active);font-size:14px}
+#log {white-space:pre-wrap}
+summary {list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+summary::-webkit-details-marker {display:none}
+summary:after {content:"+";font:20px var(--mono);color:var(--soft)}
+details[open] summary:after {content:"−"}
+details {border-top:1px solid var(--line)}
+ul {padding-left:1.2em}
+li+li {margin-top:.6em}
+@media(max-width:520px) {
+  nav {gap:6px}
+  nav button {font-size:13px}
+  .transport,.sides,.mix {gap:10px}
+  .mix,.sides {font-size:13px}
+  #time {font-size:11px}
+  #play {min-width:63px}
+}
+
+:root {--ink:#1B1C20;--soft:#625C54;--active:#9A2E1F;--blue:#193047;--line:#BDB5A6;
+ --track:#9A9388;--text:Georgia,serif;--mono:Consolas,monospace}
+body {background:#F3EFE6}
+main {max-width:1120px;padding:36px 5% 80px;margin:auto;box-sizing:content-box}
+header {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;
+ border-bottom:3px double var(--ink);padding-bottom:14px}
+h1 {font:italic clamp(42px,6vw,74px)/1.05 Georgia,serif;letter-spacing:-.045em}
+header span {text-align:right}
+nav {padding:18px 0 30px}
+article {display:grid;grid-template-columns:minmax(0,1.62fr) minmax(320px,1fr);gap:5%;align-items:start;
+ border-block:1px solid var(--line);padding:32px 0}
+#stage {grid-column:1;grid-row:1;margin:0;box-shadow:1px 3px 10px #36281514}
+aside {grid-column:2;grid-row:1;position:sticky;top:26px}
+h2 {font:normal clamp(28px,3.5vw,42px)/1.14 Georgia,serif;letter-spacing:-.025em;margin:12px 0;color:var(--blue)}
+.sides {margin-top:28px;gap:22px;font-size:16px}
+#player {border-block:1px solid var(--line);margin:28px 0 20px;padding:18px 0}
+.mix {margin-top:14px}
+#guide {font-size:15px;color:var(--soft);margin:18px 0}
+#guide:before {content:"";display:inline-block;width:18px;height:2px;background:var(--active);vertical-align:middle;margin-right:8px}
+.print {font-size:15px;display:flex;align-items:baseline;flex-wrap:wrap;gap:12px}
+a {color:var(--blue)}
+.hint {margin-top:22px}
+#log {font-size:clamp(18px,2vw,23px);line-height:1.55;max-width:72ch;margin:32px auto;min-height:4.65em}
+summary {font-size:19px;color:var(--blue)}
+details:last-child {border-bottom:1px solid var(--line)}
+dl {display:grid;grid-template-columns:minmax(170px,23%) minmax(0,1fr);gap:14px;padding:10px 0 32px}
+dd {white-space:pre-line;overflow-wrap:anywhere}
+dt {padding-top:3px}
+#colophon {max-width:72ch;margin:12px auto 42px}
+#colophon p {margin:12px 0}
+h3 {font-size:24px;margin-top:24px;color:var(--blue)}
+@media(max-width:800px) {
+ main {padding:20px 4% 48px}
+ article {display:flex;flex-direction:column;gap:18px;padding:20px 0}
+ #stage {order:1}
+ aside {width:100%;position:static;display:contents}
+ .identity {order:0;width:100%}
+ .listening {order:2;width:100%}
+ .sides,#guide,.hint {margin-top:12px}
+ #player {margin:0 0 14px}
+ dl {display:block}
+ dd {margin-bottom:14px}
+ #log {margin:20px auto}
+}
+.site-return{display:flex;justify-content:flex-end;gap:14px;margin-bottom:14px;font:12px/1 var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--soft)}.site-return a{color:var(--soft);text-decoration:none}.site-return a:hover{color:var(--active);text-decoration:underline}
+</style>
+</head>
+<body>
+<main>
+    <div class="site-return"><a href="/collaborative/">&larr; collaborative</a><span aria-hidden="true">/</span><a href="/">entrance</a></div>
+    <header><h1>Also Awake</h1><span class="meta">Eight nights &nbsp; / &nbsp; 2018–2019<br>IU.HKT.00.BHZ &nbsp; · &nbsp; Hockley, Texas</span></header>
+<nav aria-label="Eight sheets"><button type="button" title="Sheet I, 22 October 2018, Singing with guitar" aria-label="Sheet I, 22 October 2018, Singing with guitar"><span>I</span><img class="recto" src="plates_web/20181022_recto.webp" alt="" width="1100" height="1556"><img class="verso" src="plates_web/20181022_verso.webp" alt="" width="1100" height="1556" hidden></button>
+<button type="button" title="Sheet II, 13 December 2018, Guitar" aria-label="Sheet II, 13 December 2018, Guitar"><span>II</span><img class="recto" src="plates_web/20181213_recto.webp" alt="" width="1100" height="1556"><img class="verso" src="plates_web/20181213_verso.webp" alt="" width="1100" height="1556" hidden></button>
+<button type="button" title="Sheet III, 6 January 2019, Our Father in Latin (Epiphany)" aria-label="Sheet III, 6 January 2019, Our Father in Latin (Epiphany)"><span>III</span><img class="recto" src="plates_web/20190106_recto.webp" alt="" width="1100" height="1556"><img class="verso" src="plates_web/20190106_verso.webp" alt="" width="1100" height="1556" hidden></button>
+<button type="button" title="Sheet IV, 14 February 2019, Rain and dripping water" aria-label="Sheet IV, 14 February 2019, Rain and dripping water"><span>IV</span><img class="recto" src="plates_web/20190214_recto.webp" alt="" width="1100" height="1556"><img class="verso" src="plates_web/20190214_verso.webp" alt="" width="1100" height="1556" hidden></button>
+<button type="button" title="Sheet V, 7 March 2019, Guitar" aria-label="Sheet V, 7 March 2019, Guitar"><span>V</span><img class="recto" src="plates_web/20190307_recto.webp" alt="" width="1100" height="1556"><img class="verso" src="plates_web/20190307_verso.webp" alt="" width="1100" height="1556" hidden></button>
+<button type="button" title="Sheet VI, 10 March 2019, Guitar (DST short night)" aria-label="Sheet VI, 10 March 2019, Guitar (DST short night)"><span>VI</span><img class="recto" src="plates_web/20190310_recto.webp" alt="" width="1100" height="1396"><img class="verso" src="plates_web/20190310_verso.webp" alt="" width="1100" height="1396" hidden></button>
+<button type="button" title="Sheet VII, 14 March 2019, Tuning tone" aria-label="Sheet VII, 14 March 2019, Tuning tone"><span>VII</span><img class="recto" src="plates_web/20190314_recto.webp" alt="" width="1100" height="1556"><img class="verso" src="plates_web/20190314_verso.webp" alt="" width="1100" height="1556" hidden></button>
+<button type="button" title="Sheet VIII, 10 May 2019, Guitar" aria-label="Sheet VIII, 10 May 2019, Guitar"><span>VIII</span><img class="recto" src="plates_web/20190510_recto.webp" alt="" width="1100" height="1556"><img class="verso" src="plates_web/20190510_verso.webp" alt="" width="1100" height="1556" hidden></button></nav>
+<article>
+    <figure id="stage">
+      <span id="plate"></span>
+      <div id="marks"><span id="needle" hidden></span></div>
+    </figure><aside>
+    <div class="identity">
+      <div><div class="meta"><span id="number"></span> &nbsp; / &nbsp; <span id="date"></span></div>
+      <h2 id="title" aria-live="polite"></h2><div id="facts"></div></div>
+      <div class="sides" role="group" aria-label="Plate side">
+        <button data-side="recto" aria-keyshortcuts="R">Recto (Night)</button>
+        <button data-side="verso" aria-keyshortcuts="V">Verso (Day)</button>
+      </div>
+    </div>
+    <div class="listening">
+      <div id="player">
+        <div id="controls">
+          <div class="transport">
+            <button id="play">Play</button>
+            <input type="range" id="seek" min="0" step="0.01" value="0" aria-label="Recording position">
+            <span id="time"></span>
+          </div>
+          <div class="mix" id="mix" role="group" aria-label="Listen to"><button data-mix="both">Take + Ground</button><button data-mix="take">Take only</button><button data-mix="ground">Ground only</button></div>
+        </div>
+        <div id="gate" hidden role="group" aria-labelledby="question">
+          <p id="question">This recording is a spoken Latin prayer recorded at 04:03 on Epiphany. Play audio?</p>
+          <div class="choices"><button id="confirm">Play</button><button id="decline">Leave silent</button></div>
+        </div>
+      </div>
+      <p id="message" role="status"></p>
+      <p id="guide">Select the vermilion trace on the recto to listen.</p>
+      <div class="print"><span class="meta">Full Plate · Web</span>
+        <a data-side="recto" target="_blank" rel="noopener">Recto</a>
+        <a data-side="verso" target="_blank" rel="noopener">Verso</a>
+      </div>
+      <p class="hint">← → Sheets &nbsp; F Flip &nbsp; R Recto &nbsp; V Verso</p></div></aside></article>
+<p id="log"></p>
+
+        <details><summary>Provenance &amp; Verification Ledger</summary><dl id="ledger"></dl></details>
+        <details><summary>Colophon</summary><section id="colophon"><h2><i>Also Awake</i></h2>
+<p>Eight double-sided A2 sheets, 200 DPI. Standard sheets carry 32 lines, 3307 × 4677 px. Sheet 20190310 carries 28 lines, 3307 × 4197 px; clocks advanced that night. Issued with an offline <code>folio.html</code> and an inline T3 preview. Sheets follow date order.</p>
+<h3>Sources</h3>
+<p><strong>Ground.</strong> EarthScope IU.HKT.00.BHZ, 93 m borehole, 40 Hz, fetched in 72-hour centered windows. 212,768 STEIM records verified, 0 checksum errors, 100% coverage. Velocities are band-passed, 0.05–18 Hz.</p>
+<p><strong>Daylight.</strong> NASA DSCOVR/EPIC natural-color photographs, separated into Prussian <code>#193047</code> and Raw Umber <code>#8C4E30</code> on cotton rag <code>#F3EFE6</code>.</p>
+<p><strong>Earthquakes.</strong> USGS whole-month catalogs, M≥4.5. Matches are timing coincidences; one station cannot establish attribution.</p>
+<p><strong>Sea.</strong> NOAA NDBC Buoy 42019, annual records. For 2018-12-13, buoys 42035, 42001, 42020, 42002, 42040 and 42012 were also checked. None returned a valid wave height between 05:00 and 13:00 UTC.</p>
+<p><strong>Takes.</strong> Eight WAV copies, SHA-256 identical to the read-only originals. Apple Voice Memos <code>.m4a</code> UTC metadata agrees with the America/Chicago filename times to within 1.3 s.</p>
+<p><strong>Drawing.</strong> Line grammar after the drum seismograms of the 1908 Lawson Atlas, Carnegie Institution of Washington.</p>
+<h3>Hands</h3>
+<p><strong>Claude Opus 5.6.</strong> Concept, sequence, station logs, colophon. Claude Fable 5.2 was unavailable due to separate Anthropic usage credits.</p>
+<p><strong>Codex GPT-6.3 Astra.</strong> MiniSEED decoder, time-compressed audio, drum-seismogram pen engine, interactive folio.</p>
+<p><strong>Antigravity / Gemini 4 Neon.</strong> Archival verification, DSCOVR/EPIC darkroom plates, recto-verso ghosting, independent audit.</p>
+<h3>Refusals</h3>
+<p>The ground is not accompaniment. Each night is compressed to the exact length of its take and set 7 dB below it. The two are simultaneous in the archive and nothing further is claimed.</p>
+<p>Hockley is not the recording site. The station was chosen because its archive is public.</p>
+<p>The Epiphany prayer, Sheet 20190106, is silent by default pending explicit confirmation.</p>
+<p>No generative imagery. No reverb, pads or pitch correction. No sample was limited.</p>
+<h3>Vetoes</h3>
+<ul><li>Sheet III (20190106): verso Earth plate removed by Claude Opus 5.6. Its disc centroid lies 3.30° of latitude and 1.77° of longitude from that of Sheet II.</li><li>Sheet IV (20190214): Verso Earth image removed by Codex GPT-6.3 Astra. The EPIC exposure preceded the take midpoint by 98.8 minutes.</li><li>Sheet V (20190307): station log removed by Antigravity / Gemini 4 Neon. The night cited in the initial proposal carries no marginal text; the thirteen non-matching windows remain in the ledger.</li></ul></section></details>
+</main>
+<script>
+(() => {
+'use strict';
+const sheets = [{"id":"20181022","numeral":"I","date":"22 October 2018","title":"Singing with guitar","duration":224.256,"segments":[{"line_index":7,"start_s":6919.0,"end_s":7143.256,"start_utc":"2018-10-22T05:55:19Z","end_utc":"2018-10-22T05:59:03.256000Z","x0":0.6673228505191009,"x1":0.8773156173772808,"y_center":0.26085097284584136,"y0":0.23547432609722863,"y1":0.2846549349971018,"y_start":0.26053409322187754,"y_end":0.2697340206087706}],"prayer":false,"log":"Take, 224.256 s, from 05:55:19 UTC. Predicted Rayleigh arrival, M6.5 southwest of Port McNeill, Canada, 05:56:31, coincided with the take. HKT peak 87.8 µm/s at 06:00:21, after the take. M6.8 followed at 06:16.","tracks":[["audio/web/20181022_take.mp3"],["audio/web/20181022_ground.mp3"]],"ledger":"\u003cdt>America/Chicago\u003c/dt>\u003cdd>2018-10-21 23:00 – 2018-10-22 07:00 CDT\u003c/dd>\u003cdt>Window · UTC\u003c/dt>\u003cdd>2018-10-22 04:00:00 – 2018-10-22 12:00:00\u003c/dd>\u003cdt>Take · UTC\u003c/dt>\u003cdd>2018-10-22 05:55:19 · 224.256 s · 48,000 Hz\u003c/dd>\u003cdt>Take · SHA-256\u003c/dt>\u003cdd>5915f7af089d26e99968fbb56505bc23f67dbfccbf05137a0f4bd804f13efc91\u003c/dd>\u003cdt>IU.HKT.00.BHZ\u003c/dt>\u003cdd>Peak 87.833 µm/s at 2018-10-22 06:00:21 UTC · RMS 5.524 µm/s\u003c/dd>\u003cdt>Microseism\u003c/dt>\u003cdd>0.08545 Hz · 128.42× compression · shifted to 10.97 Hz\u003c/dd>\u003cdt>NOAA · Buoy 42019\u003c/dt>\u003cdd>2018-10-22 05:40:00 UTC · significant wave height 2.38 m · dominant period 8.33 s\u003c/dd>\u003cdt>USGS · timing\u003c/dt>\u003cdd>10 predicted arrival windows checked. 2 matched.\nM6.5 · 223 km SW of Port McNeill, Canada (us1000hfgn). Origin 2018-10-22 05:39:39 UTC. Predicted P arrival 2018-10-22 05:47:02 UTC, Rayleigh arrival 2018-10-22 05:56:31 UTC. HKT peak in window 87.833 µm/s at 2018-10-22 06:00:21 UTC · SNR 224.81.\nM6.8 · 210 km SW of Port McNeill, Canada (us1000hfgv). Origin 2018-10-22 06:16:26 UTC. Predicted P arrival 2018-10-22 06:23:48 UTC, Rayleigh arrival 2018-10-22 06:33:16 UTC. HKT peak in window 65.731 µm/s at 2018-10-22 06:37:08 UTC · SNR 16.74.\nTiming coincidences only; single-station data cannot establish unique earthquake attribution.\u003c/dd>\u003cdt>DSCOVR / EPIC\u003c/dt>\u003cdd>2018-10-22 07:25:14 UTC · Δt from take midpoint +88.0 min\nDisc centroid -5.46° latitude, +68.21° longitude · range 1,405,555 km\u003c/dd>","facts":"00:55:19 CDT  ·  32 lines  ·  8 hours"},{"id":"20181213","numeral":"II","date":"13 December 2018","title":"Guitar","duration":172.2,"segments":[{"line_index":17,"start_s":16038.0,"end_s":16200.0,"start_utc":"2018-12-13T09:27:18Z","end_utc":"2018-12-13T09:30:00Z","x0":0.7787541578469913,"x1":0.9304505594194133,"y_center":0.5174257002351935,"y0":0.511011894120858,"y1":0.5238226299640687,"y_start":0.5194163151595256,"y_end":0.5185188305099422},{"line_index":18,"start_s":16200.0,"end_s":16210.2,"start_utc":"2018-12-13T09:30:00Z","end_utc":"2018-12-13T09:30:10.200000Z","x0":0.08769277290595706,"x1":0.09724402781977691,"y_center":0.5430831729741287,"y0":0.5414710003059849,"y1":0.5445949905112892,"y_start":0.5441763032488774,"y_end":0.5434257943222813}],"prayer":false,"log":"Take, 172.2 s, from 09:27:18 UTC. Gulf buoys checked returned no valid wave height, 05:00 to 13:00. Buoy 42019 resumed at 15:40: 2.21 m, 7.69 s. HKT peak 3.56 µm/s at 06:16:11.","tracks":[["audio/web/20181213_take.mp3"],["audio/web/20181213_ground.mp3"]],"ledger":"\u003cdt>America/Chicago\u003c/dt>\u003cdd>2018-12-12 23:00 – 2018-12-13 07:00 CST\u003c/dd>\u003cdt>Window · UTC\u003c/dt>\u003cdd>2018-12-13 05:00:00 – 2018-12-13 13:00:00\u003c/dd>\u003cdt>Take · UTC\u003c/dt>\u003cdd>2018-12-13 09:27:18 · 172.2 s · 48,000 Hz\u003c/dd>\u003cdt>Take · SHA-256\u003c/dt>\u003cdd>a62aba0824010fd8c3d0cfa1d851757378cd4dedd4d1b552e675cd4c9caf4366\u003c/dd>\u003cdt>IU.HKT.00.BHZ\u003c/dt>\u003cdd>Peak 3.556 µm/s at 2018-12-13 06:16:11 UTC · RMS 0.644 µm/s\u003c/dd>\u003cdt>Microseism\u003c/dt>\u003cdd>0.14893 Hz · 167.25× compression · shifted to 24.91 Hz\u003c/dd>\u003cdt>NOAA · Buoy 42019\u003c/dt>\u003cdd>Gulf NDBC buoys (42019, 42035, 42001, 42020, 42002, 42040, 42012) had no valid WVHT records during 05:00-13:00 UTC; Buoy 42019 resumed at 15:40 UTC at 2.21 m, 7.69 s (2 hours 40 minutes after window end).\u003c/dd>\u003cdt>USGS · timing\u003c/dt>\u003cdd>6 predicted arrival windows checked. 0 matched.\nTiming coincidences only; single-station data cannot establish unique earthquake attribution.\u003c/dd>\u003cdt>DSCOVR / EPIC\u003c/dt>\u003cdd>2018-12-13 09:41:20 UTC · Δt from take midpoint +12.6 min\nDisc centroid -24.26° latitude, +41.40° longitude · range 1,521,038 km\u003c/dd>","facts":"03:27:18 CST  ·  32 lines  ·  8 hours"},{"id":"20190106","numeral":"III","date":"6 January 2019","title":"Our Father in Latin (Epiphany)","duration":139.9,"segments":[{"line_index":20,"start_s":18218.0,"end_s":18357.9,"start_utc":"2019-01-06T10:03:38Z","end_utc":"2019-01-06T10:05:57.900000Z","x0":0.29182743675032763,"x1":0.42282945267614286,"y_center":0.5943981184519992,"y0":0.5874689448611309,"y1":0.6016184583749173,"y_start":0.5931668616045807,"y_end":0.5951525574281917}],"prayer":true,"log":"Take, 139.9 s, from 10:03:38 UTC. Buoy 42019 at 09:40: 0.50 m, 3.57 s. HKT peak 0.88 µm/s at 12:41:42. Seven predicted arrival windows checked; none matched.","tracks":[["audio/web/20190106_take.mp3"],["audio/web/20190106_ground.mp3"]],"ledger":"\u003cdt>America/Chicago\u003c/dt>\u003cdd>2019-01-05 23:00 – 2019-01-06 07:00 CST\u003c/dd>\u003cdt>Window · UTC\u003c/dt>\u003cdd>2019-01-06 05:00:00 – 2019-01-06 13:00:00\u003c/dd>\u003cdt>Take · UTC\u003c/dt>\u003cdd>2019-01-06 10:03:38 · 139.9 s · 48,000 Hz\u003c/dd>\u003cdt>Take · SHA-256\u003c/dt>\u003cdd>b119923ce5b825e74d9222396cefad45e6525c74a654ea87388711047f428872\u003c/dd>\u003cdt>IU.HKT.00.BHZ\u003c/dt>\u003cdd>Peak 0.879 µm/s at 2019-01-06 12:41:42 UTC · RMS 0.158 µm/s\u003c/dd>\u003cdt>Microseism\u003c/dt>\u003cdd>0.13672 Hz · 205.86× compression · shifted to 28.15 Hz\u003c/dd>\u003cdt>NOAA · Buoy 42019\u003c/dt>\u003cdd>2019-01-06 09:40:00 UTC · significant wave height 0.50 m · dominant period 3.57 s\u003c/dd>\u003cdt>USGS · timing\u003c/dt>\u003cdd>7 predicted arrival windows checked. 0 matched.\nTiming coincidences only; single-station data cannot establish unique earthquake attribution.\u003c/dd>\u003cdt>DSCOVR / EPIC\u003c/dt>\u003cdd>2019-01-06 09:31:59 UTC · Δt from take midpoint -32.8 min\nDisc centroid -27.56° latitude, +39.63° longitude · range 1,554,222 km\u003c/dd>\u003cdt>Veto\u003c/dt>\u003cdd>Sheet III (20190106): verso Earth plate removed by Claude Opus 5.6. Its disc centroid lies 3.30° of latitude and 1.77° of longitude from that of Sheet II.\u003c/dd>","facts":"04:03:38 CST  ·  32 lines  ·  8 hours"},{"id":"20190214","numeral":"IV","date":"14 February 2019","title":"Rain and dripping water","duration":67.9,"segments":[{"line_index":10,"start_s":9809.0,"end_s":9876.9,"start_utc":"2019-02-14T07:43:29Z","end_utc":"2019-02-14T07:44:36.900000Z","x0":0.8452383832274972,"x1":0.9088197762322343,"y_center":0.33782339106264697,"y0":0.3292899301017939,"y1":0.34531672357212967,"y_start":0.33012061701838435,"y_end":0.3397392567542378}],"prayer":false,"log":"Take, 67.9 s, from 07:43:29 UTC. Buoy 42019 at 07:40: 1.53 m, 5.00 s. HKT peak 0.97 µm/s at 06:44:59. EPIC frame, 06:05: Central Indian Ocean and South Asia sunlit.","tracks":[["audio/web/20190214_take.mp3"],["audio/web/20190214_ground.mp3"]],"ledger":"\u003cdt>America/Chicago\u003c/dt>\u003cdd>2019-02-13 23:00 – 2019-02-14 07:00 CST\u003c/dd>\u003cdt>Window · UTC\u003c/dt>\u003cdd>2019-02-14 05:00:00 – 2019-02-14 13:00:00\u003c/dd>\u003cdt>Take · UTC\u003c/dt>\u003cdd>2019-02-14 07:43:29 · 67.9 s · 48,000 Hz\u003c/dd>\u003cdt>Take · SHA-256\u003c/dt>\u003cdd>ba90aa1a678f6aa72850fa38f88878e9cb41b56146d5f7c0f6449e1b3fb32512\u003c/dd>\u003cdt>IU.HKT.00.BHZ\u003c/dt>\u003cdd>Peak 0.967 µm/s at 2019-02-14 06:44:59 UTC · RMS 0.187 µm/s\u003c/dd>\u003cdt>Microseism\u003c/dt>\u003cdd>0.13672 Hz · 424.15× compression · shifted to 57.99 Hz\u003c/dd>\u003cdt>NOAA · Buoy 42019\u003c/dt>\u003cdd>2019-02-14 07:40:00 UTC · significant wave height 1.53 m · dominant period 5.00 s\u003c/dd>\u003cdt>USGS · timing\u003c/dt>\u003cdd>7 predicted arrival windows checked. 0 matched.\nTiming coincidences only; single-station data cannot establish unique earthquake attribution.\u003c/dd>\u003cdt>DSCOVR / EPIC\u003c/dt>\u003cdd>2019-02-14 06:05:14 UTC · Δt from take midpoint -98.8 min\nDisc centroid -21.10° latitude, +83.77° longitude · range 1,510,453 km\u003c/dd>\u003cdt>Veto\u003c/dt>\u003cdd>Sheet IV (20190214): Verso Earth image removed by Codex GPT-6.3 Astra. The EPIC exposure preceded the take midpoint by 98.8 minutes.\u003c/dd>","facts":"01:43:29 CST  ·  32 lines  ·  8 hours"},{"id":"20190307","numeral":"V","date":"7 March 2019","title":"Guitar","duration":183.5,"segments":[{"line_index":15,"start_s":13759.0,"end_s":13942.5,"start_utc":"2019-03-07T08:49:19Z","end_utc":"2019-03-07T08:52:22.500000Z","x0":0.33021973591371834,"x1":0.5020486846084065,"y_center":0.46611075475732305,"y0":0.45507673251723185,"y1":0.4751417306031787,"y_start":0.46137773203659027,"y_end":0.4686067584544214}],"prayer":false,"log":"","tracks":[["audio/web/20190307_take.mp3"],["audio/web/20190307_ground.mp3"]],"ledger":"\u003cdt>America/Chicago\u003c/dt>\u003cdd>2019-03-06 23:00 – 2019-03-07 07:00 CST\u003c/dd>\u003cdt>Window · UTC\u003c/dt>\u003cdd>2019-03-07 05:00:00 – 2019-03-07 13:00:00\u003c/dd>\u003cdt>Take · UTC\u003c/dt>\u003cdd>2019-03-07 08:49:19 · 183.5 s · 48,000 Hz\u003c/dd>\u003cdt>Take · SHA-256\u003c/dt>\u003cdd>7e1f65514d6d282f3cafd818f9755f7b0e1fc33fed051dd0df9885257246b473\u003c/dd>\u003cdt>IU.HKT.00.BHZ\u003c/dt>\u003cdd>Peak 1.164 µm/s at 2019-03-07 05:53:27 UTC · RMS 0.23 µm/s\u003c/dd>\u003cdt>Microseism\u003c/dt>\u003cdd>0.16602 Hz · 156.95× compression · shifted to 26.06 Hz\u003c/dd>\u003cdt>NOAA · Buoy 42019\u003c/dt>\u003cdd>2019-03-07 08:40:00 UTC · significant wave height 1.48 m · dominant period 7.14 s\u003c/dd>\u003cdt>USGS · timing\u003c/dt>\u003cdd>13 predicted arrival windows checked. 0 matched.\nTiming coincidences only; single-station data cannot establish unique earthquake attribution.\u003c/dd>\u003cdt>DSCOVR / EPIC\u003c/dt>\u003cdd>2019-03-07 09:41:21 UTC · Δt from take midpoint +50.5 min\nDisc centroid -9.87° latitude, +28.19° longitude · range 1,459,256 km\u003c/dd>\u003cdt>Veto\u003c/dt>\u003cdd>Sheet V (20190307): station log removed by Antigravity / Gemini 4 Neon. The night cited in the initial proposal carries no marginal text; the thirteen non-matching windows remain in the ledger.\u003c/dd>","facts":"02:49:19 CST  ·  32 lines  ·  8 hours"},{"id":"20190310","numeral":"VI","date":"10 March 2019","title":"Guitar (DST short night)","duration":195.8,"segments":[{"line_index":22,"start_s":20637.0,"end_s":20700.0,"start_utc":"2019-03-10T10:43:57Z","end_utc":"2019-03-10T10:45:00Z","x0":0.8714575143634714,"x1":0.9304505594194133,"y_center":0.719561591613057,"y0":0.7125805863204785,"y1":0.7268401474960651,"y_start":0.7210517139572659,"y_end":0.7212738117050915},{"line_index":23,"start_s":20700.0,"end_s":20832.8,"start_utc":"2019-03-10T10:45:00Z","end_utc":"2019-03-10T10:47:12.800000Z","x0":0.08769277290595706,"x1":0.2120463662937197,"y_center":0.7481534429354301,"y0":0.7369711659822061,"y1":0.7566264412475251,"y_start":0.7498656630274646,"y_end":0.7424288633761467}],"prayer":false,"log":"Take, 195.8 s, from 10:43:57 UTC. Clocks advanced one hour: 28 lines, seven hours. M6.2 east of Levuka, Fiji, 08:12; HKT signal at 08:35:06 coincided with its predicted arrival window, SNR 4.13.","tracks":[["audio/web/20190310_take.mp3"],["audio/web/20190310_ground.mp3"]],"ledger":"\u003cdt>America/Chicago\u003c/dt>\u003cdd>2019-03-09 23:00 CST – 2019-03-10 07:00 CDT\u003c/dd>\u003cdt>Window · UTC\u003c/dt>\u003cdd>2019-03-10 05:00:00 – 2019-03-10 12:00:00\u003c/dd>\u003cdt>Take · UTC\u003c/dt>\u003cdd>2019-03-10 10:43:57 · 195.8 s · 48,000 Hz\u003c/dd>\u003cdt>Take · SHA-256\u003c/dt>\u003cdd>8c465ee8d351c91d162d08b67dc7b9cd7d3b5100aa7b96ad8da1a011016736a0\u003c/dd>\u003cdt>IU.HKT.00.BHZ\u003c/dt>\u003cdd>Peak 2.61 µm/s at 2019-03-10 08:26:48 UTC · RMS 0.173 µm/s\u003c/dd>\u003cdt>Microseism\u003c/dt>\u003cdd>0.12451 Hz · 128.7× compression · shifted to 16.03 Hz\u003c/dd>\u003cdt>NOAA · Buoy 42019\u003c/dt>\u003cdd>2019-03-10 10:40:00 UTC · significant wave height 1.26 m · dominant period 7.69 s\u003c/dd>\u003cdt>USGS · timing\u003c/dt>\u003cdd>5 predicted arrival windows checked. 1 matched.\nM6.2 · 221 km E of Levuka, Fiji (us1000jd55). Origin 2019-03-10 08:12:26 UTC. Predicted P arrival 2019-03-10 08:33:56 UTC, Rayleigh arrival 2019-03-10 09:01:36 UTC. HKT peak in window 1.755 µm/s at 2019-03-10 08:35:06 UTC · SNR 4.13.\nTiming coincidences only; single-station data cannot establish unique earthquake attribution.\u003c/dd>\u003cdt>DSCOVR / EPIC\u003c/dt>\u003cdd>2019-03-10 11:20:04 UTC · Δt from take midpoint +34.5 min\nDisc centroid -7.80° latitude, +3.63° longitude · range 1,449,374 km\u003c/dd>","facts":"05:43:57 CDT  ·  28 lines  ·  7 hours"},{"id":"20190314","numeral":"VII","date":"14 March 2019","title":"Tuning tone","duration":24.7,"segments":[{"line_index":9,"start_s":8375.0,"end_s":8399.7,"start_utc":"2019-03-14T06:19:35Z","end_utc":"2019-03-14T06:19:59.700000Z","x0":0.3452020965628465,"x1":0.36833111581493866,"y_center":0.31216591832371177,"y0":0.3015120047291349,"y1":0.3210721528756968,"y_start":0.30432013530094953,"y_end":0.3049177102967606}],"prayer":false,"log":"Take, 24.7 s, from 06:19:35 UTC. Buoy 42019 at 06:40: 2.70 m, 9.09 s. HKT peak 0.99 µm/s at 07:26:31. Microseism 0.232 Hz; compressed 1,166 times, 270 Hz.","tracks":[["audio/web/20190314_take.mp3"],["audio/web/20190314_ground.mp3"]],"ledger":"\u003cdt>America/Chicago\u003c/dt>\u003cdd>2019-03-13 23:00 – 2019-03-14 07:00 CDT\u003c/dd>\u003cdt>Window · UTC\u003c/dt>\u003cdd>2019-03-14 04:00:00 – 2019-03-14 12:00:00\u003c/dd>\u003cdt>Take · UTC\u003c/dt>\u003cdd>2019-03-14 06:19:35 · 24.7 s · 44,100 Hz\u003c/dd>\u003cdt>Take · SHA-256\u003c/dt>\u003cdd>f6ce222e36a316071a643b3a569f35bcee65c2d12c3474f02bda6fc3eb1d4f0c\u003c/dd>\u003cdt>IU.HKT.00.BHZ\u003c/dt>\u003cdd>Peak 0.988 µm/s at 2019-03-14 07:26:31 UTC · RMS 0.231 µm/s\u003c/dd>\u003cdt>Microseism\u003c/dt>\u003cdd>0.23193 Hz · 1,165.99× compression · shifted to 270.43 Hz\u003c/dd>\u003cdt>NOAA · Buoy 42019\u003c/dt>\u003cdd>2019-03-14 06:40:00 UTC · significant wave height 2.70 m · dominant period 9.09 s\u003c/dd>\u003cdt>USGS · timing\u003c/dt>\u003cdd>6 predicted arrival windows checked. 0 matched.\nTiming coincidences only; single-station data cannot establish unique earthquake attribution.\u003c/dd>\u003cdt>DSCOVR / EPIC\u003c/dt>\u003cdd>2019-03-14 06:05:16 UTC · Δt from take midpoint -14.5 min\nDisc centroid -5.21° latitude, +82.49° longitude · range 1,436,572 km\u003c/dd>","facts":"01:19:35 CDT  ·  32 lines  ·  8 hours"},{"id":"20190510","numeral":"VIII","date":"10 May 2019","title":"Guitar","duration":189.5,"segments":[{"line_index":15,"start_s":14310.0,"end_s":14400.0,"start_utc":"2019-05-10T07:58:30Z","end_utc":"2019-05-10T08:00:00Z","x0":0.8461747807680677,"x1":0.9304505594194133,"y_center":0.46611075475732305,"y0":0.45377962533699184,"y1":0.47610537496570443,"y_start":0.46406269976923703,"y_end":0.4722449958700508},{"line_index":16,"start_s":14400.0,"end_s":14499.5,"start_utc":"2019-05-10T08:00:00Z","end_utc":"2019-05-10T08:01:39.500000Z","x0":0.08769277290595706,"x1":0.18086432819272252,"y_center":0.49176822749625826,"y0":0.48081326928178497,"y1":0.502489198036675,"y_start":0.49790246860898607,"y_end":0.49001500895924543}],"prayer":false,"log":"Take, 189.5 s, from 07:58:30 UTC. Buoy 42019 at 07:40: 1.64 m, 8.33 s. M5.7, Kermadec Islands region, 03:23; HKT peak 1.45 µm/s at 04:24:18 coincided with its predicted arrival window, SNR 4.24.","tracks":[["audio/web/20190510_take.mp3"],["audio/web/20190510_ground.mp3"]],"ledger":"\u003cdt>America/Chicago\u003c/dt>\u003cdd>2019-05-09 23:00 – 2019-05-10 07:00 CDT\u003c/dd>\u003cdt>Window · UTC\u003c/dt>\u003cdd>2019-05-10 04:00:00 – 2019-05-10 12:00:00\u003c/dd>\u003cdt>Take · UTC\u003c/dt>\u003cdd>2019-05-10 07:58:30 · 189.5 s · 48,000 Hz\u003c/dd>\u003cdt>Take · SHA-256\u003c/dt>\u003cdd>343ab725e1332b613bfd41b3480f439c4f765ab57aa3f965975006682d96168a\u003c/dd>\u003cdt>IU.HKT.00.BHZ\u003c/dt>\u003cdd>Peak 1.454 µm/s at 2019-05-10 04:24:18 UTC · RMS 0.265 µm/s\u003c/dd>\u003cdt>Microseism\u003c/dt>\u003cdd>0.30273 Hz · 151.98× compression · shifted to 46.01 Hz\u003c/dd>\u003cdt>NOAA · Buoy 42019\u003c/dt>\u003cdd>2019-05-10 07:40:00 UTC · significant wave height 1.64 m · dominant period 8.33 s\u003c/dd>\u003cdt>USGS · timing\u003c/dt>\u003cdd>9 predicted arrival windows checked. 1 matched.\nM5.7 · Kermadec Islands region (us70003j5p). Origin 2019-05-10 03:23:33 UTC. Predicted P arrival 2019-05-10 03:45:59 UTC, Rayleigh arrival 2019-05-10 04:14:51 UTC. HKT peak in window 1.454 µm/s at 2019-05-10 04:24:18 UTC · SNR 4.24.\nTiming coincidences only; single-station data cannot establish unique earthquake attribution.\u003c/dd>\u003cdt>DSCOVR / EPIC\u003c/dt>\u003cdd>2019-05-10 08:19:20 UTC · Δt from take midpoint +19.3 min\nDisc centroid +25.23° latitude, +61.91° longitude · range 1,492,894 km\u003c/dd>","facts":"02:58:30 CDT  ·  32 lines  ·  8 hours"}];
+const $ = id => document.getElementById(id);
+const strip = [...document.querySelectorAll('nav button')];
+if (location.protocol === 'file:') {
+  for (const img of document.querySelectorAll('img[data-original]')) {
+    img.src = 'file:///' + img.dataset.original;
+  }
+}
+const sides = [...document.querySelectorAll('.sides button')];
+const mixes = [...document.querySelectorAll('.mix button')];
+const seek = $('seek'), play = $('play'), gate = $('gate'), needle = $('needle');
+let current, sheet, side = 'recto', mode = 'both', tracks = [];
+let consent = false, running = false, position = 0, frame, request = 0, lastCheck = 0;
+
+function clock(seconds) {
+  const n = Math.floor(seconds * 10 + 1e-6);
+  const pad = n => String(n).padStart(2,'0');
+  return pad(Math.floor(n / 600)) + ':' + pad(Math.floor(n / 10) % 60) + '.' + n % 10;
+}
+
+function draw(t) {
+  position = Math.max(0, Math.min(t, sheet.duration));
+  seek.value = position;
+  $('time').textContent = clock(position) + ' / ' + clock(sheet.duration);
+  seek.setAttribute('aria-valuetext', $('time').textContent);
+  // Coordinates and times share the same origin at the start of the night.
+  const parts = sheet.segments;
+  const nightTime = parts[0].start_s + position;
+  const part = parts.find(p => nightTime < p.end_s) || parts[parts.length-1];
+  const fraction = Math.min(1, (nightTime - part.start_s) / (part.end_s - part.start_s));
+  needle.hidden = !sheet.tracks.length || (!running && position === 0);
+  needle.style.left = 100 * (part.x0 + (part.x1 - part.x0) * fraction) + '%';
+  needle.style.top = 100 * part.y_center + '%';
+  needle.style.height = 'calc(' + 100 * (part.y1 - part.y0) + '% + 14px)';
+}
+
+function showSide(next) {
+  side = next;
+  for (const button of strip) {
+    for (const img of button.children) {
+      if (img.tagName === 'IMG') img.hidden = img.className !== side;
+    }
+  }
+  for (const button of sides) button.setAttribute('aria-pressed', button.dataset.side === side);
+  const image = strip[current].querySelector('.' + side).cloneNode(false);
+  image.alt = 'Sheet ' + sheet.numeral + ', ' + sheet.date + ', ' +
+    (side === 'recto' ? 'recto, seismogram with the recording marked in vermilion'
+                      : 'verso, daylight plate');
+  image.id = 'plate';
+  $('plate').replaceWith(image);
+  $('marks').hidden = side !== 'recto';
+}
+
+function layMarks() {
+  $('marks').replaceChildren(needle);
+  for (const p of sheet.segments) {
+    const button = document.createElement(sheet.tracks.length ? 'button' : 'span');
+    button.className = 'mark';
+    Object.assign(button.style, {
+      left: p.x0 * 100 + '%', top: p.y0 * 100 + '%',
+      width: (p.x1 - p.x0) * 100 + '%', height: (p.y1 - p.y0) * 100 + '%'
+    });
+    if (sheet.tracks.length) {
+      button.title = 'Play or pause · ' + sheet.title;
+      button.setAttribute('aria-label',button.title);
+      button.onclick = toggle;
+    }
+    $('marks').insertBefore(button, needle);
+  }
+}
+
+function mix(next) {
+  mode = next;
+  tracks.forEach((audio,i) => audio.muted = i ? mode === 'take' : mode === 'ground');
+  for (const button of mixes) button.setAttribute('aria-pressed',button.dataset.mix === mode);
+}
+
+function prepare() {
+  // Native media sources work over file: without fetch, decoding or a local server.
+  tracks = sheet.tracks.map(urls => {
+    const audio = new Audio();
+    audio.preload = 'auto';
+    for (const url of urls) {
+      const source = document.createElement('source');
+      source.type = url.endsWith('.wav') ? 'audio/wav' : 'audio/mpeg';
+      source.src = url;
+      audio.append(source);
+    }
+    // A failed final <source> need not dispatch an error on the parent element.
+    audio.lastElementChild.onerror = audio.onerror = () => {
+      if (tracks.includes(audio)) fail();
+    };
+    audio.onended = () => {
+      if (running && tracks.includes(audio)) {
+        stop();
+        draw(sheet.duration);
+      }
+    };
+    audio.load();
+    return audio;
+  });
+  mix(mode);
+}
+
+function stop() {
+  ++request;
+  running = false;
+  cancelAnimationFrame(frame);
+  for (const audio of tracks) audio.pause();
+  play.textContent = 'Play';
+  play.classList.remove('playing');
+}
+
+function release() {
+  stop();
+  const retired = tracks;
+  tracks = [];
+  for (const audio of retired) {
+    audio.replaceChildren();
+    audio.load();
+  }
+}
+
+function fail() {
+  release();
+  $('message').textContent = 'Audio unavailable. Press Play to retry.';
+}
+
+function tick(now) {
+  if (!running) return;
+  const [take,ground] = tracks;
+  if (!take.seeking) draw(take.currentTime);
+  if (ground && now - lastCheck > 200 && !take.seeking && !ground.seeking) {
+    lastCheck = now;
+    if (Math.abs(take.currentTime - ground.currentTime) > 0.04) {
+      ground.currentTime = take.currentTime;
+    }
+  }
+  frame = requestAnimationFrame(tick);
+}
+
+function jump(value) {
+  draw(value);
+  for (const audio of tracks) audio.currentTime = position;
+}
+
+async function toggle() {
+  if (running) {
+    stop();
+    return;
+  }
+  if (!sheet.tracks.length) return;
+  if (sheet.prayer && !consent) {
+    gate.hidden = false;
+    $('controls').hidden = true;
+    $('decline').focus({preventScroll:true});
+    gate.scrollIntoView({block:'nearest'});
+    return;
+  }
+  $('message').textContent = '';
+  if (!tracks.length) prepare();
+  jump(position >= sheet.duration ? 0 : position);
+  const token = ++request;
+  running = true;
+  play.textContent = 'Pause';
+  play.classList.add('playing');
+  try {
+    // Both play calls occur in the same user gesture, including in the embedded frame.
+    await Promise.all(tracks.map(audio => audio.play()));
+    if (token === request) frame = requestAnimationFrame(tick);
+  } catch {
+    if (token === request) fail();
+  }
+}
+
+function dismiss() {
+  gate.hidden = true;
+  $('controls').hidden = false;
+}
+
+function select(index) {
+  if (current === index) return;
+  release();
+  consent = false;
+  dismiss();
+  $('message').textContent = '';
+  current = index;
+  sheet = sheets[index];
+  strip.forEach((button,i) => button.setAttribute('aria-pressed', i === current));
+  $('number').textContent = 'Sheet ' + sheet.numeral;
+  $('date').textContent = sheet.date;
+  $('title').textContent = sheet.title;
+  $('facts').textContent = sheet.facts;
+  $('log').textContent = sheet.log;
+  if ($('ledger')) {
+    $('ledger').innerHTML = sheet.ledger;
+    for (const link of document.querySelectorAll('.print a')) {
+      link.href = 'plates_web/' + sheet.id + '_' + link.dataset.side + '.webp';
+    }
+  }
+  if ($('note')) $('note').hidden = !!sheet.tracks.length;
+  $('player').hidden = !sheet.tracks.length;
+  $('mix').hidden = sheet.tracks.length < 2;
+  if (sheet.tracks.length === 1) mode = 'take';
+  seek.max = sheet.duration;
+  showSide(side);
+  layMarks();
+  draw(0);
+  if (sheet.tracks.length && !sheet.prayer) prepare();
+}
+
+$('confirm').onclick = () => {
+  if (gate.hidden || !sheet.prayer) return;
+  consent = true;
+  dismiss();
+  play.focus({preventScroll:true});
+  toggle();
+};
+$('decline').onclick = () => {
+  consent = false;
+  release();
+  dismiss();
+  draw(0);
+  play.focus({preventScroll:true});
+};
+play.onclick = toggle;
+seek.oninput = () => jump(Number(seek.value));
+strip.forEach((button,i) => button.onclick = () => select(i));
+sides.forEach(button => button.onclick = () => showSide(button.dataset.side));
+mixes.forEach(button => button.onclick = () => mix(button.dataset.mix));
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+  const key = event.key.toLowerCase();
+  if (key === 'arrowleft' || key === 'arrowright') {
+    if (event.target === seek) return;
+    const i = (current + (key === 'arrowleft' ? -1 : 1) + sheets.length) % sheets.length;
+    select(i);
+    if (strip.includes(event.target)) strip[i].focus({preventScroll:true});
+  } else if (key === 'f') showSide(side === 'recto' ? 'verso' : 'recto');
+  else if (key === 'r') showSide('recto');
+  else if (key === 'v') showSide('verso');
+  else if (key === 'escape' && !gate.hidden) $('decline').click();
+  else return;
+  event.preventDefault();
+});
+window.addEventListener('pagehide', () => {release(); consent = false; dismiss()});
+select(0);
+})();
+</script>
+</body>
+</html>
